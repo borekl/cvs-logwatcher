@@ -43,6 +43,9 @@ has data => ( is => 'ro', required => 1, default => sub {{}} );
 # logfile's stash
 has stash => ( is => 'ro', required => 1 );
 
+# configuration
+has config => ( is => 'ro', required => 1 );
+
 #-----------------------------------------------------------------------------
 # name, who, msg and tag are taken from ::Comandline instance unless provided
 # explicitly
@@ -70,7 +73,7 @@ sub _build_host_nodomain ($self) { host_strip_domain($self->name) }
 # matching group was found
 sub _build_admin_group ($self)
 {
-  CVSLogwatcher::Config->instance->admin_group($self->host_nodomain)
+  $self->config->admin_group($self->host_nodomain)
   // $self->target->defgrp // undef;
 }
 
@@ -94,7 +97,7 @@ sub _fg ($self, @files)
 sub process ($self)
 {
   # shortcut variables
-  my $cfg = CVSLogwatcher::Config->instance;
+  my $cfg = $self->config;
   my $logger = $self->logger->prefix($self->tag) if $self->tag;
   my $host = $self->name;
   my $target = $self->target;

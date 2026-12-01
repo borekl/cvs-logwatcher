@@ -28,7 +28,7 @@ has _loop => ( is => 'rwp' );
 # IO::Async::FileStream instance
 has _fs => ( is => 'rwp' );
 
-# configuration (FIXME: the only thing we need is find_target method)
+# configuration
 has config => ( is => 'ro', required => 1);
 
 # per-logfile stash, useful for collating data from more than one entry
@@ -165,6 +165,7 @@ sub watch ($self, $loop, $cmd, $callback)
             tag => "cvs/$host",
             logger => $self->logger,
             stash => $self->stash,
+            config => $self->config,
           )
         );
         last;

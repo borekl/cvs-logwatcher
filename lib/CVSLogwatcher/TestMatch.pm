@@ -57,6 +57,7 @@ sub test_match ($self, $line, $log=undef)
         data => \%re,
         tag => undef,
         stash => $self->stash,
+        config => $cfg,
       );
 
       # invoke custom action

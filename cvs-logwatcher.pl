@@ -162,7 +162,7 @@ if($cmd->file) {
 
   # initialize required instances
   my $host = CVSLogwatcher::Host->new(
-    cmd => $cmd, target => $target, stash => $stash
+    cmd => $cmd, target => $target, stash => $stash, config => $cfg
   );
   my $file = CVSLogwatcher::File->new(file => $cmd->file);
   my $fg = CVSLogwatcher::FileGroup->new(
@@ -221,6 +221,7 @@ if($cmd->trigger && !$cmd->initonly) {
         tag => sprintf('cvs/%s@%s', $target->id, $host),
         logger => $logger,
         stash => $stash,
+        config => $cfg,
       )->process;
       $fg->process;
 
