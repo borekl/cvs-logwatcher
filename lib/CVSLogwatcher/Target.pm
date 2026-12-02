@@ -1,10 +1,10 @@
 package CVSLogwatcher::Target;
 
-# target is the next link after a logfile match has occurred; it is selected
-# by its matchid property, which contains one ore more match identifications
-# that link it to the regular expressions; the target then defines how such
-# match is to be handled, how configuration is retrieved from remote device,
-# how it is extracted from received file(s) and how it is commited into defined
+# target is the next link after a logfile match has occurred; it is selected by
+# its matchid property, which contains one or more match identifications that
+# link it to the regular expressions; the target then defines how such match is
+# to be handled, how configuration is retrieved from remote device, how it is
+# extracted from received file(s) and how it is commited into defined
 # repositories
 
 use v5.36;
