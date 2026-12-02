@@ -87,6 +87,7 @@ sub _fg ($self, @files)
     target => $self->target,
     cmd =>    $self->cmd,
     logger => $self->logger,
+    config => $self->config,
   )
 }
 

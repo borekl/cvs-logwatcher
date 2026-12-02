@@ -167,7 +167,7 @@ if($cmd->file) {
   my $file = CVSLogwatcher::File->new(file => $cmd->file);
   my $fg = CVSLogwatcher::FileGroup->new(
     host => $host, files => [ $file ], target => $target, cmd => $cmd,
-    logger => $logger,
+    logger => $logger, config => $cfg,
   );
   $fg->process;
 

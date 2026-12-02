@@ -18,6 +18,7 @@ has files => ( is => 'ro', required => 1 );
 has host => ( is => 'ro', required => 1 );
 has target => ( is => 'ro', required => 1 );
 has cmd => ( is => 'ro' );
+has config => ( is => 'ro', required => 1 );
 
 #-------------------------------------------------------------------------------
 # return number of files associated with this instance
@@ -29,7 +30,6 @@ sub count ($self) { scalar($self->files->@*) }
 sub process ($self)
 {
   # shortcut variables
-  my $cfg = CVSLogwatcher::Config->instance;
   my $logger = $self->logger->prefix($self->host->tag);
   my $cmd = $self->host->cmd;
   my $target = $self->host->target;
@@ -124,7 +124,7 @@ sub process ($self)
     }
 
     # commit file to configured repositories
-    foreach my $repo ($cfg->repos->@*) {
+    foreach my $repo ($self->config->repos->@*) {
       my $group = $self->host->admin_group;
       $logger->info('Processing repo type %s', ref($repo));
       $logger->debug(
