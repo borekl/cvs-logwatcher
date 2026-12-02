@@ -84,7 +84,6 @@ In chat scripts (see below), the capture groups in the "expect" strings are acce
       logprefix => '/var/log',
       tempdir => 'temp',
       keyring => 'keyring.cfg',
-      expmax => 120,
     }
 
 **`logprefix`**
@@ -97,11 +96,6 @@ defines temporary directory that is used to store configurations received from d
 
 **`keyring`**
 defines the keyring file
-
-**`expmax`**
-defines the default expect timeout for interacting with
-devices. If this timeout is exceeded, the attempt to talk to a device
-is abandoned.
 
 #### Repositories configuration
 
@@ -358,6 +352,11 @@ disable host key checking.
 **`sleep`**
 Number of seconds to pause between individual commands for the device; this may
 be float.
+
+**`expmax`**
+defines the expect timeout (in seconds) for interacting with devices; if this
+timeout is exceeded, the attempt to talk to a device is abandoned; default is
+300
 
 **`chats`**
 

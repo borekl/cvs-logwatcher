@@ -1,8 +1,6 @@
-#==============================================================================
-# Talking to remote hosts using the Expect module
-#==============================================================================
-
 package CVSLogwatcher::Action::Expect;
+
+# talking to remote hosts using the Expect module
 
 use v5.36;
 use Moo;
@@ -11,30 +9,61 @@ with 'CVSLogwatcher::Roles::Logger';
 use Feature::Compat::Try;
 use Expect;
 
-use CVSLogwatcher::Config;
-use CVSLogwatcher::Repl;
 use CVSLogwatcher::Misc;
 use CVSLogwatcher::File;
-use CVSLogwatcher::Logger;
 
+# backreference to parent target
 has target => ( is => 'ro', required => 1 );
-has spawn => ( is => 'lazy' );
-has sleep => ( is => 'lazy' );
 
-sub _build_sleep ($self) { $self->target->{expect}{sleep} // 1 };
+# token replacements value store
+has repl => ( is => 'ro', required => 1 );
 
-sub _build_spawn ($self) {
-  $self->target->target_config->{expect}{spawn} // die "No expect 'spawn' line defined";
-}
+# these come directly from configuration passed in 'expect_config' argument to
+# the constructor
+has spawn => ( is => 'ro', required => 1 );
+has sleep => ( is => 'ro', default => 1 );
+has deftask => ( is => 'ro' );
+has tasks => ( is => 'ro', default => sub {{}} );
+has chats => ( is => 'ro', default => sub {{}} );
+has expmax => ( is => 'ro', default => 300 );
+
+#------------------------------------------------------------------------------
+# convert expect configuration into instance constructor arguments; this expects
+# expect_config with reference to target configuration hash
+around BUILDARGS => sub ($orig, $class, %args)
+{
+  if($args{expect_config} && ref $args{expect_config}) {
+    my $c = $args{expect_config};
+
+    # simple attributes
+    foreach my $key (qw(spawn sleep deftask expmax)) {
+      if($c->{$key}) { $args{$key} = $c->{$key} }
+    }
+
+    # attribute 'tasks'
+    if($c->{tasks} && ref $c->{tasks}) {
+      my %tasks;
+      foreach my $key (keys $c->{tasks}->%*) {
+        if($c->{tasks}{$key}{seq} && ref $c->{tasks}{$key}{seq}) {
+          $tasks{$key} = $c->{tasks}{$key}{seq};
+        }
+      }
+      $args{tasks} = \%tasks;
+    }
+
+    # attribute 'chats'
+    $args{chats} = $c->{chats} if $c->{chats} && ref $c->{chats};
+  }
+
+  return \%args;
+};
 
 #------------------------------------------------------------------------------
 # Return task by its name; FIXME more configuration checks needed
 sub get_task ($self, $task = undef)
 {
-  my $cfg = $self->target->target_config->{expect};
-
   # if task not specified, use default task
-  $task = $cfg->{deftask} // undef unless $task;
+  $task = $self->deftask unless $task;
 
   # if task still not defined, throw exception
   die 'No task specified' unless $task;
@@ -42,7 +71,7 @@ sub get_task ($self, $task = undef)
   # return either task identification or the content of the task itself with
   # taskname prepended as the first list element
   if(wantarray) {
-    return ($task, $cfg->{tasks}{$task});
+    return ($task, $self->tasks->{$task}->@*);
   } else {
     return $task;
   }
@@ -53,12 +82,11 @@ sub get_task ($self, $task = undef)
 # of files that were created during executing this task.
 sub run ($self, $host, $task = undef)
 {
-  my $cfg = CVSLogwatcher::Config->instance;
   my $logger = $self->logger->prefix($host->tag);
   my @files;
 
   # create local Repl instance
-  my $repl = $cfg->repl->clone->add_value(
+  my $repl = $self->repl->add_value(
     '%H' => $host->host_nodomain,
     '%h' => $host->name
   );
@@ -67,10 +95,8 @@ sub run ($self, $host, $task = undef)
   my $spawn = $repl->replace($self->spawn);
 
   # get sequence of chats to perform
-  my ($task_name, $task_def) = $self->get_task($task);
-  die 'Wrong or undefined task' unless $task_def;
-  my @chats = $task_def->{seq}->@*;
-  my $suffix = $task_def->{suffix} // undef;
+  my ($task_name, @chats) = $self->get_task($task);
+  die 'Wrong or undefined task' unless @chats;
 
   if(@chats) {
     $logger->info(
@@ -96,7 +122,7 @@ sub run ($self, $host, $task = undef)
 
     # iterate over all chats in the task
     foreach my $chid (@chats) {
-      my $chat = $self->target->target_config->{expect}{chats}{$chid};
+      my $chat = $self->chats->{$chid};
 
       # iterate over chat lines
       my $line_count = 1;
@@ -124,7 +150,7 @@ sub run ($self, $host, $task = undef)
           'Expect string(%d): %s', $line_count, $repl->replace($look)
         );
         $exh->expect(
-          $cfg->config->{config}{expmax} // 300, '-re', $repl->replace($look)
+          $self->expmax, '-re', $repl->replace($look)
         ) or die;
         my @g = $exh->matchlist;
         $logger->debug(

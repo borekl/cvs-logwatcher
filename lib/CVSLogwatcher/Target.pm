@@ -71,7 +71,9 @@ sub _build_action ($self)
 
   if(exists $self->target_config->{expect}) {
     CVSLogwatcher::Action::Expect->new(
-      target => $self, logger => $logger
+      target => $self, logger => $logger,
+      expect_config => $self->target_config->{expect},
+      repl => $self->repl->clone,
     );
   } elsif(exists $self->target_config->{sftp}) {
     return CVSLogwatcher::Action::SFTP->new(target => $self, logger => $logger);

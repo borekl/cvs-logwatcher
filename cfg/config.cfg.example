@@ -35,10 +35,6 @@
     # allows to separate the secrets away from this configuration file
     keyring => 'keyring.cfg',
 
-    # expect timeout; this defines how long will the expect scripts wait
-    # for input
-    expmax => 120,
-
   },
 
 #=============================================================================
@@ -313,6 +309,7 @@
         spawn => '/usr/bin/ssh -o KexAlgorithms=diffie-hellman-group14-sha256,diffie-hellman-group1-sha1,diffie-hellman-group14-sha1 -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -l cvs1 %h',
         sleep => 1,
         deftask => 'config',
+        expmax => 120,
         chats => {
           login => [
             [ '(Password|PASSWORD|password):', "%3\r" ],
