@@ -15,6 +15,9 @@ has target => ( is => 'ro', required => 1 );
 # token replacements value store
 has repl => ( is => 'ro', required => 1 );
 
+# temporary directory for receiving file(s)
+has tempdir => ( is => 'ro', required => 1 );
+
 # these come from configuration
 has user     => ( is => 'ro', required => 1 );
 has password => ( is => 'ro', required => 1 );
@@ -92,7 +95,7 @@ sub run ($self, $host, @rest)
 
   # get the file, the local file is stored in the temp directory and for the
   # filename the hostname of remote host is used
-  my $local_dir = CVSLogwatcher::Config->instance->tempdir;
+  my $local_dir = $self->tempdir;
   my $local_file = $local_dir->child($file_to_get);
 
   $logger->info('Receiving %s -> %s', $file_to_get, $local_file);

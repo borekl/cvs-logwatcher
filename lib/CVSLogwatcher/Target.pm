@@ -42,6 +42,9 @@ has action =>     ( is => 'lazy' );
 # CVSL::Repl instance
 has repl => ( is => 'ro', required => 1);
 
+# configuration
+has config => ( is => 'ro', required => 1);
+
 #-------------------------------------------------------------------------------
 # convert target configuration into instance constructor arguments; this expects
 # target_config with reference to target configuration hash
@@ -80,6 +83,7 @@ sub _build_action ($self)
       target => $self, logger => $logger,
       sftp_config => $self->target_config->{sftp},
       repl => $self->repl->clone,
+      tempdir => $self->config->tempdir,
     );
   } elsif(exists $self->target_config->{action}) {
     return CVSLogwatcher::Action::Custom->new(

@@ -9,7 +9,7 @@ use CVSLogwatcher::Config;
 use CVSLogwatcher::Repo;
 use CVSLogwatcher::File;
 
-my $cfg = CVSLogwatcher::Config->instance(
+my $cfg = CVSLogwatcher::Config->new(
   basedir => path("$Bin")->parent,
   config_file => path("$Bin")->parent->child('cfg')->child('config.cfg')
 );

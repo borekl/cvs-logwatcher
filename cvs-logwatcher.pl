@@ -40,7 +40,7 @@ if($cmd->interactive) {
 }
 
 # read configuration
-my $cfg = CVSLogwatcher::Config->instance(
+my $cfg = CVSLogwatcher::Config->new(
   basedir => path("$Bin"),
   config_file => $cmd->config,
   logger => $logger,

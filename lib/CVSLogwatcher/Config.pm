@@ -6,7 +6,6 @@ package CVSLogwatcher::Config;
 
 use v5.36;
 use Moo;
-with 'MooX::Singleton';
 with 'CVSLogwatcher::Roles::Logger';
 
 use Carp;
@@ -17,6 +16,7 @@ use Term::ReadKey qw(GetTerminalSize);
 use Perl6::Form;
 use Feature::Compat::Try;
 
+use CVSLogwatcher::Config;
 use CVSLogwatcher::Logfile;
 use CVSLogwatcher::Target;
 use CVSLogwatcher::Repl;
@@ -217,6 +217,7 @@ sub _build_targets ($self)
         target_config => $_,
         logger => $logger,
         repl => $self->repl->clone,
+        config => $self,
       )
     } $cfg->{targets}->@*
   ];
@@ -416,6 +417,13 @@ sub logfiles_with_matchid ($self, $matchid)
     }
   }
   return @logfiles;
+}
+
+#------------------------------------------------------------------------------
+# create empty Config instance for testing purposes
+sub dummy
+{
+  return bless {}, 'CVSLogwatcher::Config';
 }
 
 1;
