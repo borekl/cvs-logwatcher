@@ -76,7 +76,11 @@ sub _build_action ($self)
       repl => $self->repl->clone,
     );
   } elsif(exists $self->target_config->{sftp}) {
-    return CVSLogwatcher::Action::SFTP->new(target => $self, logger => $logger);
+    return CVSLogwatcher::Action::SFTP->new(
+      target => $self, logger => $logger,
+      sftp_config => $self->target_config->{sftp},
+      repl => $self->repl->clone,
+    );
   } elsif(exists $self->target_config->{action}) {
     return CVSLogwatcher::Action::Custom->new(
       target => $self,

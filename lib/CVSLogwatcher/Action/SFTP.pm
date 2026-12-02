@@ -1,8 +1,6 @@
-#==============================================================================
-# Talking to remote hosts using SFTP
-#==============================================================================
-
 package CVSLogwatcher::Action::SFTP;
+
+# talking to remote device over SFTP
 
 use v5.36;
 use Moo;
@@ -11,16 +9,38 @@ with 'CVSLogwatcher::Roles::Logger';
 use Feature::Compat::Try;
 use Net::SFTP::Foreign;
 
-use CVSLogwatcher::Config;
-use CVSLogwatcher::Logger;
-
+# backreference to parent target
 has target => ( is => 'ro', required => 1 );
+
+# token replacements value store
+has repl => ( is => 'ro', required => 1 );
+
+# these come from configuration
+has user     => ( is => 'ro', required => 1 );
+has password => ( is => 'ro', required => 1 );
+has cd       => ( is => 'ro', required => 1 );
+has files    => ( is => 'ro', default => sub {[]} );
+
+#-------------------------------------------------------------------------------
+# convert expect configuration into instance constructor arguments; this expects
+# sftp_config with reference to target configuration hash
+around BUILDARGS => sub ($orig, $class, %args)
+{
+  if($args{sftp_config} && ref $args{sftp_config}) {
+    my $c = $args{sftp_config};
+
+    # simple attributes
+    foreach my $key (qw(user password cd files)) {
+      if($c->{$key}) { $args{$key} = $c->{$key} }
+    }
+  }
+
+  return \%args;
+};
 
 #-------------------------------------------------------------------------------
 sub run ($self, $host, @rest)
 {
-  my $main_cfg = CVSLogwatcher::Config->instance;
-  my $cfg = $self->target->target_config->{sftp};
   my $logger = $self->logger->prefix($host->tag);
 
   # open stderr filehandle for ssh and send it to blackhole
@@ -29,8 +49,8 @@ sub run ($self, $host, @rest)
   # establish SFTP connection
   my $sftp = Net::SFTP::Foreign->new(
     $host->name,
-    user => $cfg->{user},
-    password => $main_cfg->repl->replace($cfg->{password}),
+    user => $self->user,
+    password => $self->repl->replace($self->password),
     stderr_fh => $stderr,
     more => [
       -o => 'PubKeyAuthentication=no',
@@ -43,12 +63,12 @@ sub run ($self, $host, @rest)
   $logger->info('Connected to %s', $host->name);
 
   # list target directory and select file to download
-  my $dir = $sftp->ls($cfg->{cd});
+  my $dir = $sftp->ls($self->cd);
   my $file_to_get;
 
   $sftp->die_on_error('Unable to list directory on ' . $host->name);
 
-  for my $candidate ($cfg->{files}->@*) {
+  for my $candidate ($self->files->@*) {
     if(grep { $candidate eq $_->{filename}  } @$dir) {
       $file_to_get = $candidate;
       last;
@@ -59,7 +79,7 @@ sub run ($self, $host, @rest)
   if(!$file_to_get) {
     die(sprintf(
       "File %s does not exist on %s\n",
-      join(' or ', $cfg->{files}->@*), $host->name
+      join(' or ', $self->files->@*), $host->name
     ));
   }
 
@@ -67,8 +87,8 @@ sub run ($self, $host, @rest)
   $logger->info('Selected file %s for download', $file_to_get);
 
   # change directory
-  $sftp->setcwd($cfg->{cd});
-  $sftp->die_on_error('Unable to cd to ' . $cfg->{cd} . ' on ' . $host->name);
+  $sftp->setcwd($self->cd);
+  $sftp->die_on_error('Unable to cd to ' . $self->cd . ' on ' . $host->name);
 
   # get the file, the local file is stored in the temp directory and for the
   # filename the hostname of remote host is used
